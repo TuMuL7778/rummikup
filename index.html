@@ -1,0 +1,888 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Steinrommé am Spieltisch</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Steinrommé">
+<meta name="theme-color" content="#083724">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Gemeinsame Gestaltung: grüner Spieltisch, Messing, elfenbeinfarbene Karten. Eine bewusst einzige (dunkle) Optik. */
+:root{
+  --felt:#11603f; --felt-hi:#1a7a51; --felt-deep:#062e1e;
+  --ink:#f3eee0; --muted:#a9c2b3; --brass:#d8b45e; --brass-deep:#9c7a2c;
+  --panel:rgba(3,26,17,.55); --panel-line:rgba(216,180,94,.28);
+  --danger:#f08a78; --ok:#8fd6a8;
+  --btn:#f3eee0; --btn-ink:#1d2a22;
+  --font-ui:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-card:'Bodoni Moda','Didot','Bodoni 72',Georgia,serif;
+  --hw:clamp(50px,min(11vw,15vh),118px);
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--felt-deep);color:var(--ink);font-family:var(--font-ui);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+#app{height:100%;display:grid;gap:8px;box-sizing:border-box;position:relative;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:8px;
+  background:radial-gradient(ellipse 80% 70% at 50% 42%, var(--felt-hi) 0%, var(--felt) 48%, var(--felt-deep) 100%);}
+#app::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+#app>*{position:relative;min-width:0}
+
+.bar{display:flex;align-items:center;gap:12px}
+.brand{font-family:var(--font-card);font-weight:700;font-size:1.45rem;letter-spacing:.02em;color:var(--brass);white-space:nowrap}
+.brand small{font-family:var(--font-ui);font-weight:500;font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-left:10px}
+.bar .spacer{flex:1}
+.ghost{background:transparent;border:1px solid var(--panel-line);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:.85rem;cursor:pointer}
+.ghost:hover{border-color:var(--brass)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+.avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-family:var(--font-card);font-size:1.15rem;
+  background:var(--pc);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.chip{font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:rgba(143,214,168,.18);color:var(--ok);white-space:nowrap}
+.chip.gold{background:rgba(216,180,94,.22);color:var(--brass)}
+.chip.red{background:rgba(240,138,120,.2);color:var(--danger)}
+.ometa{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.btn{border:none;border-radius:10px;padding:8px 14px;font-weight:600;font-size:.9rem;cursor:pointer;background:var(--btn);color:var(--btn-ink);box-shadow:0 2px 0 rgba(0,0,0,.3);transition:transform .1s,opacity .2s}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--brass);color:#22190a}
+.btn.subtle{background:rgba(243,238,224,.12);color:var(--ink);box-shadow:none;border:1px solid var(--panel-line)}
+.btn:disabled{opacity:.35;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--panel-line);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:none;padding:7px 10px;font-size:.82rem;cursor:pointer;color:var(--ink)}
+.seg button+button{border-left:1px solid var(--panel-line)}
+
+.card{--w:60px;width:var(--w);aspect-ratio:250/350;position:relative;border-radius:calc(var(--w)*.075);flex:none;
+  box-shadow:0 1px 2px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.22);background:#fbf8f0}
+.card svg{width:100%;height:100%;display:block;border-radius:inherit}
+.idx{font-family:var(--font-card);font-weight:700}
+.flying{position:fixed;z-index:60;pointer-events:none;margin:0}
+.mini{display:inline-flex;align-items:center;gap:2px;font-weight:700;white-space:nowrap;vertical-align:-.1em}
+.mini svg{width:1em;height:1em}
+
+/* Hand */
+.hand{position:relative;display:flex;justify-content:center;align-items:flex-end;height:calc(var(--hw)*1.4*1.18);padding-top:calc(var(--hw)*.22);box-sizing:border-box}
+.hand .card{--w:var(--hw);cursor:pointer;transition:transform .16s ease,filter .2s}
+.hand .card.sel{transform:translateY(calc(var(--hw)*-.22))}
+.hand .card.sel::after{content:"";position:absolute;inset:-2px;border-radius:inherit;border:3px solid var(--brass);pointer-events:none}
+.hand .card.newc::before{content:"neu";position:absolute;top:-1.5em;left:50%;transform:translateX(-50%);font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.hand .card.illegal{filter:brightness(.55) saturate(.6)}
+.hand .card.playable:hover{transform:translateY(calc(var(--hw)*-.12))}
+
+/* Modal */
+#modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(2,16,10,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{background:#0c3a27;border:1px solid var(--panel-line);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);width:min(760px,100%);max-height:100%;overflow:auto;padding:26px 28px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+.sheet.narrow{width:min(460px,100%)}
+.sheet h1{font-family:var(--font-card);font-size:2.6rem;line-height:1;margin:0;color:var(--brass);text-wrap:balance}
+.sheet h2{font-family:var(--font-card);font-size:1.5rem;margin:0 0 6px;color:var(--brass);text-wrap:balance}
+.sheet h3{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px;font-weight:700}
+.sheet p{line-height:1.55;color:var(--ink);max-width:65ch}
+.sheet .lede{color:var(--muted);margin:8px 0 0}
+.hero-cards{display:flex;margin:4px 0 14px;height:96px}
+.hero-cards .card{--w:64px;transform-origin:50% 120%}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 18px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.field>span{color:var(--muted);font-weight:600}
+.field input[type=text],.field select{background:rgba(0,0,0,.25);border:1px solid var(--panel-line);border-radius:10px;padding:9px 10px;color:var(--ink);font:inherit}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.16);border:1px solid rgba(216,180,94,.12);cursor:pointer;font-size:.9rem}
+.opt input{margin-top:3px;accent-color:var(--brass);width:18px;height:18px}
+.opt small{grid-column:2;color:var(--muted);line-height:1.4}
+.segpick{display:flex;border:1px solid var(--panel-line);border-radius:10px;overflow:hidden}
+.segpick button{flex:1;background:transparent;border:none;padding:9px 6px;cursor:pointer;color:var(--ink);font-weight:600}
+.segpick button+button{border-left:1px solid var(--panel-line)}
+.segpick button.on{background:var(--brass);color:#22190a}
+.sheet .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+.choice{display:grid;gap:10px;margin-top:14px}
+.choice .btn{text-align:left;padding:12px 14px}
+.choice .btn small{display:block;font-weight:500;opacity:.75;margin-top:2px}
+.scores{overflow-x:auto}
+.scores table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+.scores th,.scores td{padding:7px 10px;text-align:right;border-bottom:1px solid rgba(243,238,224,.1);white-space:nowrap}
+.scores th:first-child,.scores td:first-child{text-align:left}
+.scores tfoot td{font-weight:700;color:var(--brass);border-bottom:none}
+.rules ul{padding-left:1.2em;line-height:1.6;max-width:65ch}
+.rules li{margin:3px 0}
+.cardrow{display:flex;flex-wrap:wrap;gap:3px}
+.cardrow .card{--w:34px}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--hw)*1.7 + 64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(10px);z-index:90;background:#1b1712;color:var(--ink);border:1px solid var(--brass-deep);
+  padding:10px 16px;border-radius:12px;font-size:.92rem;max-width:min(560px,calc(100% - 32px));text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{border-color:var(--danger)}
+
+@media (max-width:700px){
+  :root{--hw:clamp(44px,12.5vw,70px)}
+  .brand small{display:none}
+  .sheet{padding:20px 18px}
+  .sheet h1{font-size:2rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+:root{ --rw:clamp(34px,min(5.4vw,7.2vh),58px); --gw:clamp(26px,min(3.6vw,5vh),42px); }
+#app{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+#opponents{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.opp{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--panel-line);border-radius:14px;padding:8px 12px;min-width:0;flex:0 1 230px}
+.opp.active{border-color:var(--brass);box-shadow:0 0 0 2px rgba(216,180,94,.35),0 0 24px rgba(216,180,94,.25)}
+.opp .oinfo{min-width:0;flex:1}
+.opp .oname{font-weight:600;display:flex;gap:6px;align-items:center}
+.opp .olast{font-size:.78rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.1em}
+.thinking .avatar{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(216,180,94,.25)}}
+#board{min-height:0;overflow:auto;border-radius:16px;border:1px solid rgba(243,238,224,.08);background:rgba(0,0,0,.1);padding:12px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px 14px}
+.grp{display:flex;align-items:center;gap:2px;padding:5px;border-radius:10px;background:rgba(0,0,0,.12);border:2px solid transparent;transition:background .15s}
+.grp.mine{border-color:rgba(216,180,94,.6)}
+.grp.bad{border:2px dashed var(--danger);background:rgba(240,138,120,.1)}
+.grp.drop-hover,#newzone.drop-hover,#rack.drop-hover{background:rgba(216,180,94,.2);outline:2px solid var(--brass)}
+.grp .addslot{width:calc(var(--gw)*.8);height:calc(var(--gw)*1.3);border-radius:8px;border:2px dashed rgba(216,180,94,.7);display:grid;place-items:center;color:var(--brass);font-weight:700;cursor:pointer;margin-left:4px;background:transparent;font-size:1.1rem;padding:0}
+#newzone{min-width:calc(var(--gw)*4);height:calc(var(--gw)*1.33 + 14px);border-radius:10px;border:2px dashed rgba(243,238,224,.25);display:grid;place-items:center;color:var(--muted);font-size:.82rem;padding:0 12px;cursor:pointer;background:transparent}
+#newzone.on{border-color:var(--brass);color:var(--brass)}
+.tile{--w:var(--rw);width:var(--w);height:calc(var(--w)*1.33);border-radius:calc(var(--w)*.14);background:linear-gradient(160deg,#fffdf6 0%,#f1e8d2 70%,#e4d8bb 100%);
+  box-shadow:0 1px 0 #fff inset,0 -2px 0 rgba(0,0,0,.12) inset,0 2px 4px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.06);
+  font-family:var(--font-card);font-weight:700;font-size:calc(var(--w)*.56);line-height:1;position:relative;cursor:pointer;flex:none;touch-action:none;transition:transform .14s}
+.tile .pip{width:calc(var(--w)*.16);height:calc(var(--w)*.16);border-radius:50%;background:currentColor;opacity:.85}
+.tile.c0{color:#1e1f24}.tile.c1{color:#c4262e}.tile.c2{color:#1d5fc0}.tile.c3{color:#23804a}
+.tile.jk svg{width:72%;height:auto}
+.grp .tile{--w:var(--gw)}
+.tile.sel{transform:translateY(-6px);box-shadow:0 0 0 3px var(--brass),0 6px 12px rgba(0,0,0,.35)}
+.tile.fresh{box-shadow:0 0 0 2px rgba(143,214,168,.9),0 2px 4px rgba(0,0,0,.35)}
+.tile.locked{cursor:default}
+.tile.dragging{opacity:.25}
+.tile.gap-before{margin-left:calc(var(--rw)*.5)}
+.ghostdrag{position:fixed;z-index:50;pointer-events:none;display:flex;gap:2px;filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))}
+#status{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;min-height:30px;text-align:center}
+#status .pill{font-size:.82rem;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid var(--panel-line);font-variant-numeric:tabular-nums}
+#status .pill.ok{color:var(--ok);border-color:rgba(143,214,168,.5)}
+#me{display:flex;flex-direction:column;gap:8px;background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.22));border-top:1px solid rgba(216,180,94,.18);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px));padding-top:8px}
+#me.active{border-top-color:var(--brass)}
+.mebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mebar .who{display:flex;align-items:center;gap:8px;font-weight:600;margin-right:6px}
+.mebar .who .avatar{width:30px;height:30px;font-size:.95rem}
+.mebar .grow{flex:1}
+#rack{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:flex-start;padding:10px;border-radius:14px 14px 0 0;
+  background:linear-gradient(#6b4a2b,#4d331c);box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 -2px 10px rgba(0,0,0,.3);min-height:calc(var(--rw)*2.66 + 25px);box-sizing:border-box}
+#toast{bottom:calc(var(--rw)*2.66 + 110px + env(safe-area-inset-bottom,0px))}
+@media (max-width:700px){
+  :root{--rw:clamp(30px,8.6vw,44px);--gw:clamp(22px,6.4vw,32px)}
+  .opp{flex:1 1 28%;padding:6px 8px}
+  .opp .olast{display:none}
+}
+
+/* eigenständige App: Platz für Statusleiste und Home-Balken */
+html{background:#062e1e}
+body{touch-action:manipulation;overscroll-behavior:none}
+#app{padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+</style>
+
+<div id="app">
+  <header class="bar">
+    <div class="brand">Steinrommé<small id="roundInfo"></small></div>
+    <div class="spacer"></div>
+    <button class="ghost" id="btnScores" type="button">Punkte</button>
+    <button class="ghost" id="btnRules" type="button">Regeln</button>
+    <button class="ghost" id="btnMenu" type="button">Menü</button>
+  </header>
+  <section id="opponents"></section>
+  <main id="board" aria-label="Tisch"></main>
+  <div id="status" aria-live="polite"></div>
+  <section id="me">
+    <div class="mebar" id="mebar"></div>
+    <div id="rack" aria-label="Deine Bank"></div>
+  </section>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ===== Gemeinsame Hilfsfunktionen ===== */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const COLORS = ['#c9973a','#b4483c','#3f78b5','#7a5bb0','#2f8f7a'];
+const AI_NAMES = ['Anna','Ben','Clara','David'];
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function fetchStore(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function esc(t){ return String(t).replace(/[&<>"]/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+let toastT;
+function toast(msg, err){
+  const t=$('#toast'); if(!t) return;
+  t.innerHTML=msg; t.classList.toggle('err',!!err); t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'), err?4200:2800);
+}
+function openModal(html, cls=''){ const m=$('#modal'); m.innerHTML=`<div class="sheet ${cls}" role="dialog" aria-modal="true">${html}</div>`; m.hidden=false; m.scrollTop=0; }
+function closeModal(){ const m=$('#modal'); m.hidden=true; m.innerHTML=''; }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Karte (HTML) von einem Element zu einem anderen fliegen lassen */
+function flyHTML(fromEl, toEl, html, width, dur){
+  if(!fromEl || !toEl || reducedMotion || !dur) return Promise.resolve();
+  const a=fromEl.getBoundingClientRect(), b=toEl.getBoundingClientRect();
+  const w=width || Math.max(40, Math.min(a.width||60, 90));
+  const d=document.createElement('div'); d.innerHTML=html;
+  const el=d.firstElementChild; el.classList.add('flying'); el.style.setProperty('--w', w+'px');
+  el.style.left=(a.left+a.width/2-w/2)+'px'; el.style.top=(a.top+a.height/2-w*0.7)+'px';
+  document.body.appendChild(el);
+  const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
+  const anim=el.animate([{transform:'translate(0,0)'},{transform:`translate(${dx}px,${dy}px) scale(.85)`}],{duration:dur,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
+  return new Promise(res=>{ const done=()=>{ el.remove(); res(); }; anim.onfinish=done; setTimeout(done, dur+200); });
+}
+/* Auswahlknöpfe in Dialogen */
+document.addEventListener('click', e=>{
+  const b=e.target.closest('.segpick [data-pick]'); if(!b) return;
+  const grp=b.closest('.segpick');
+  grp.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
+  grp.dataset.value=b.dataset.pick;
+});
+function segpick(id, options, value){
+  return `<div class="segpick" id="${id}" data-value="${esc(value)}">${options.map(([v,t])=>`<button type="button" data-pick="${esc(v)}" class="${String(v)===String(value)?'on':''}">${t}</button>`).join('')}</div>`;
+}
+function selectField(id, label, options, value){
+  return `<label class="field"><span>${label}</span><select id="${id}">${options.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${t}</option>`).join('')}</select></label>`;
+}
+function optRow(id, checked, label, help){
+  return `<label class="opt"><input type="checkbox" id="${id}" ${checked?'checked':''}><span>${label}</span><small>${help}</small></label>`;
+}
+function segVal(id){ const el=document.getElementById(id); return el ? el.dataset.value : null; }
+function speedFactor(speed){ return window.__fast ? 0 : ({langsam:1.6, normal:1, schnell:.45}[speed] ?? 1); }
+
+
+/* ===================== Steine & Reihen ===================== */
+const COL_NAME=['Schwarz','Rot','Blau','Grün'];
+const DEFAULTS={ name:'Du', opponents:3, difficulty:'mittel', speed:'normal', minOpen:30, rounds:3, manip:true };
+let S=Object.assign({}, DEFAULTS, fetchStore('stein.settings')||{});
+let G=null, aiToken=0;
+const UI={ preview:false, sel:new Set(), drag:null, justDragged:false, fresh:new Set(), sortMode:'col', bad:new Set() };
+function saveGame(){ if(G && !UI.preview) store('stein.game', G); }
+const JOKER_SVG=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="20" fill="#e2a923"/><g stroke-width="7" stroke-linecap="round"><path d="M50 8 V22" stroke="#c4262e"/><path d="M50 78 V92" stroke="#1d5fc0"/><path d="M8 50 H22" stroke="#23804a"/><path d="M78 50 H92" stroke="#1e1f24"/><path d="M20 20 L30 30" stroke="#1d5fc0"/><path d="M70 70 L80 80" stroke="#c4262e"/><path d="M80 20 L70 30" stroke="#23804a"/><path d="M30 70 L20 80" stroke="#1e1f24"/></g><circle cx="43" cy="46" r="3" fill="#5a3a08"/><circle cx="57" cy="46" r="3" fill="#5a3a08"/><path d="M42 56 Q50 63 58 56" stroke="#5a3a08" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`;
+function tileHTML(t, cls=''){
+  if(t.j) return `<div class="tile jk ${cls}" data-id="${t.id}" aria-label="Joker">${JOKER_SVG}</div>`;
+  return `<div class="tile c${t.c} ${cls}" data-id="${t.id}" aria-label="${COL_NAME[t.c]} ${t.n}"><span>${t.n}</span><span class="pip"></span></div>`;
+}
+const tileVal = t => t.j ? 30 : t.n;
+function makeTiles(){
+  const out=[]; let id=0;
+  for(let k=0;k<2;k++) for(let c=0;c<4;c++) for(let n=1;n<=13;n++) out.push({id:id++, c, n, j:false});
+  out.push({id:id++, c:-1, n:0, j:true}, {id:id++, c:-1, n:0, j:true});
+  return shuffle(out);
+}
+/* Gruppe prüfen: gibt sortierte Steine + Wert zurück, oder null */
+function analyzeGroup(tiles){
+  if(tiles.length<3) return null;
+  const nat=tiles.filter(t=>!t.j), jk=tiles.filter(t=>t.j);
+  if(!nat.length) return null;
+  // Reihe (gleiche Farbe, aufsteigend)
+  if(nat.every(t=>t.c===nat[0].c)){
+    const ns=nat.map(t=>t.n);
+    if(new Set(ns).size===ns.length && tiles.length<=13){
+      let lo=Math.min(...ns), hi=Math.max(...ns);
+      const gaps=(hi-lo+1)-nat.length;
+      if(gaps<=jk.length){
+        let extra=jk.length-gaps;
+        while(extra>0 && hi<13){ hi++; extra--; }
+        while(extra>0 && lo>1){ lo--; extra--; }
+        if(extra===0){
+          const byN=new Map(nat.map(t=>[t.n,t])), jq=[...jk], seq=[];
+          let val=0;
+          for(let n=lo;n<=hi;n++){ seq.push(byN.get(n)||jq.shift()); val+=n; }
+          return {type:'run', tiles:seq, value:val};
+        }
+      }
+    }
+  }
+  // Gruppe (gleiche Zahl, verschiedene Farben)
+  if(nat.every(t=>t.n===nat[0].n) && tiles.length<=4){
+    const cs=nat.map(t=>t.c);
+    if(new Set(cs).size===cs.length){
+      return {type:'set', tiles:[...nat].sort((a,b)=>a.c-b.c).concat(jk), value:nat[0].n*tiles.length};
+    }
+  }
+  return null;
+}
+
+/* ===================== Spielablauf ===================== */
+const N=()=>G.players.length;
+const cur=()=>G.players[G.cur];
+function newGame(){
+  aiToken++;
+  G={players:[], round:0, starter:Math.floor(Math.random()*(S.opponents+1)), gseq:0};
+  G.players.push({name:S.name.trim()||'Du', human:true, color:COLORS[0], score:0, rounds:[]});
+  for(let i=0;i<S.opponents;i++) G.players.push({name:AI_NAMES[i], human:false, color:COLORS[i+1], score:0, rounds:[]});
+  startRound();
+}
+function startRound(){
+  closeModal();
+  G.round++;
+  const pool=makeTiles();
+  G.players.forEach(p=>{ p.rack=pool.splice(0,14); p.opened=false; p.last=''; });
+  G.pool=pool; G.groups=[]; G.passStreak=0; G.phase='play';
+  G.starter=(G.starter+1)%N(); G.cur=G.starter;
+  sortRack(G.players[0].rack, UI.sortMode);
+  UI.fresh=new Set();
+  startTurn();
+}
+function snapshotTurn(){
+  const p=cur();
+  G.turn={startedOpened:p.opened, played:[], snapGroups:JSON.parse(JSON.stringify(G.groups)), snapRack:JSON.parse(JSON.stringify(p.rack))};
+}
+function startTurn(){
+  snapshotTurn();
+  UI.sel.clear(); UI.bad=new Set();
+  saveGame(); render();
+  if(!cur().human || window.__autoplay) runAI(++aiToken);
+}
+function nextTurn(){ G.cur=(G.cur+1)%N(); startTurn(); }
+function findTile(id){
+  const p=cur();
+  const r=p.rack.find(t=>t.id===id); if(r) return {t:r, where:'rack'};
+  for(const g of G.groups){ const t=g.tiles.find(x=>x.id===id); if(t) return {t, where:'group', g}; }
+  return null;
+}
+const playedSet=()=>new Set(G.turn.played);
+function groupIsNew(g){ const ps=playedSet(); return g.tiles.length>0 && g.tiles.every(t=>ps.has(t.id)); }
+/* Steine verschieben (Mensch) */
+function moveTiles(ids, target){
+  if(G.phase!=='play') return 'Die Runde ist vorbei.';
+  const p=cur(), ps=playedSet();
+  const items=ids.map(findTile).filter(Boolean);
+  if(!items.length) return null;
+  const manipOK = G.turn.startedOpened && S.manip;
+  for(const it of items){
+    if(it.where==='group' && !ps.has(it.t.id) && !manipOK)
+      return G.turn.startedOpened ? 'Umbauen ist in den Optionen ausgeschaltet.' : 'Vor deinem Rauskommen darfst du keine Steine vom Tisch nehmen.';
+    if(target.kind==='rack' && it.where==='group' && !ps.has(it.t.id)) return 'Steine, die schon vorher auf dem Tisch lagen, bleiben auf dem Tisch.';
+  }
+  let tg=null;
+  if(target.kind==='group'){
+    tg=G.groups.find(g=>g.id===target.gid); if(!tg) return null;
+    if(!G.turn.startedOpened && !groupIsNew(tg)) return `Anlegen geht erst, wenn du rausgekommen bist (${S.minOpen} Punkte aus eigenen Steinen).`;
+    if(G.turn.startedOpened && !S.manip && !groupIsNew(tg) && items.some(it=>it.where==='group')) return 'Umbauen ist in den Optionen ausgeschaltet.';
+  }
+  // entfernen
+  for(const it of items){
+    if(it.where==='rack') p.rack=p.rack.filter(t=>t.id!==it.t.id);
+    else it.g.tiles=it.g.tiles.filter(t=>t.id!==it.t.id);
+  }
+  const tiles=items.map(it=>it.t);
+  if(target.kind==='rack'){
+    p.rack.push(...tiles);
+    G.turn.played=G.turn.played.filter(id=>!tiles.some(t=>t.id===id));
+  } else {
+    for(const it of items) if(it.where==='rack') G.turn.played.push(it.t.id);
+    if(target.kind==='new'){ tg={id:++G.gseq, tiles:[]}; G.groups.push(tg); }
+    tg.tiles.push(...tiles);
+  }
+  G.groups=G.groups.filter(g=>g.tiles.length);
+  UI.sel.clear(); UI.bad=new Set();
+  return null;
+}
+function resetTurn(){
+  const p=cur();
+  G.groups=JSON.parse(JSON.stringify(G.turn.snapGroups));
+  p.rack=JSON.parse(JSON.stringify(G.turn.snapRack));
+  G.turn.played=[]; UI.sel.clear(); UI.bad=new Set();
+}
+function turnChanged(){ return G.turn.played.length>0 || JSON.stringify(G.groups)!==JSON.stringify(G.turn.snapGroups); }
+function newGroupsValue(){
+  return G.groups.filter(groupIsNew).reduce((a,g)=>{ const r=analyzeGroup(g.tiles); return a+(r?r.value:0); },0);
+}
+function validateTurn(){
+  if(!G.turn.played.length) return 'Lege mindestens einen eigenen Stein – oder zieh einen Stein.';
+  const bad=G.groups.filter(g=>!analyzeGroup(g.tiles));
+  if(bad.length){ UI.bad=new Set(bad.map(g=>g.id)); return `${bad.length===1?'Eine Reihe ist':bad.length+' Reihen sind'} noch nicht gültig (rot markiert). Jede Reihe braucht mindestens 3 Steine: gleiche Zahl in verschiedenen Farben oder eine Zahlenfolge in einer Farbe.`; }
+  if(!G.turn.startedOpened){
+    const v=newGroupsValue();
+    if(v<S.minOpen) return `Zum Rauskommen brauchst du ${S.minOpen} Punkte aus eigenen Steinen – du hast ${v}.`;
+  }
+  return null;
+}
+function commitTurn(){
+  const p=cur();
+  p.opened=true;
+  G.groups.forEach(g=>{ const r=analyzeGroup(g.tiles); if(r) g.tiles=r.tiles; });
+  UI.fresh=new Set(G.turn.played);
+  p.last=`legt ${G.turn.played.length} ${G.turn.played.length===1?'Stein':'Steine'}`;
+  G.passStreak=0;
+  if(!p.rack.length){ endRound(G.cur); return; }
+  nextTurn();
+}
+function drawTile(){
+  const p=cur();
+  if(turnChanged()) resetTurn();
+  if(G.pool.length){
+    const t=G.pool.pop(); p.rack.push(t); p.last='zieht einen Stein';
+    if(p.human) UI.newId=t.id;
+    G.passStreak=0;
+  } else {
+    p.last='passt'; G.passStreak++;
+    if(G.passStreak>=N()){ endRound(null); return; }
+  }
+  UI.fresh=new Set();
+  nextTurn();
+}
+const rackValue=r=>r.reduce((a,t)=>a+tileVal(t),0);
+function endRound(winner){
+  aiToken++;
+  const vals=G.players.map(p=>rackValue(p.rack));
+  let blocked=false;
+  if(winner==null){ blocked=true; winner=vals.indexOf(Math.min(...vals)); }
+  const gains=G.players.map((p,i)=>i===winner?0:-vals[i]);
+  gains[winner]=vals.reduce((a,v,i)=>i===winner?a:a+(v-vals[winner]),0);
+  G.players.forEach((p,i)=>{ p.score+=gains[i]; p.rounds.push(gains[i]); });
+  G.last={winner, blocked, vals, gains, racks:G.players.map(p=>p.rack.slice())};
+  G.phase = G.round>=S.rounds ? 'gameOver' : 'roundEnd';
+  saveGame(); render(); showRoundEnd();
+}
+
+/* ===================== Computergegner ===================== */
+const KEY=t=>t.c*13+(t.n-1);
+function genCands(avail, J){
+  const out=[], mj=Math.min(J,2);
+  for(let n=1;n<=13;n++){
+    for(let mask=1;mask<16;mask++){
+      const sub=[0,1,2,3].filter(c=>(mask>>c)&1);
+      if(!sub.every(c=>avail[c*13+n-1]>0)) continue;
+      for(let j=0;j<=mj;j++){ const L=sub.length+j; if(L>=3 && L<=4) out.push({keys:sub.map(c=>c*13+n-1), j, value:n*L}); }
+    }
+  }
+  for(let c=0;c<4;c++) for(let a=1;a<=13;a++){
+    const nat=[]; let miss=0, val=0;
+    for(let b=a;b<=13;b++){
+      if(avail[c*13+b-1]>0) nat.push(c*13+b-1); else { miss++; if(miss>mj) break; }
+      val+=b;
+      if(b-a+1>=3 && nat.length) out.push({keys:[...nat], j:miss, value:val});
+    }
+  }
+  return out;
+}
+/* bestmögliche Aufteilung freier Steine (nur Bank) */
+function partition(avail, J, byValue, limit){
+  const cands=genCands(avail,J).sort((x,y)=>(y.keys.length+y.j)-(x.keys.length+x.j) || y.value-x.value);
+  const cnt=Int8Array.from(avail); let best={used:0,value:0,list:[]}, nodes=0;
+  (function rec(i, jl, used, value, list){
+    if(++nodes>limit) return;
+    const better = byValue ? (value>best.value || (value===best.value && used>best.used)) : (used>best.used || (used===best.used && value>best.value));
+    if(better) best={used, value, list:[...list]};
+    for(let k=i;k<cands.length;k++){
+      const c=cands[k]; if(c.j>jl || c.keys.some(x=>cnt[x]<=0)) continue;
+      c.keys.forEach(x=>cnt[x]--); list.push(c);
+      rec(k+1, jl-c.j, used+c.keys.length+c.j, value+c.value, list);
+      list.pop(); c.keys.forEach(x=>cnt[x]++);
+      if(nodes>limit) return;
+    }
+  })(0, J, 0, 0, []);
+  return best;
+}
+/* Tisch komplett neu aufteilen: alle Tischsteine verwenden, möglichst viele Banksteine dazu */
+function solveTable(table, rack, limit){
+  const tc=new Int8Array(52), rc=new Int8Array(52); let tJ=0, rJ=0;
+  table.forEach(t=>t.j?tJ++:tc[KEY(t)]++); rack.forEach(t=>t.j?rJ++:rc[KEY(t)]++);
+  const avail=new Int8Array(52); for(let k=0;k<52;k++) avail[k]=tc[k]+rc[k];
+  const cands=genCands(avail, tJ+rJ);
+  const byKey=Array.from({length:52},()=>[]);
+  cands.forEach(c=>c.keys.forEach(k=>byKey[k].push(c)));
+  byKey.forEach(l=>l.sort((x,y)=>(y.keys.length+y.j)-(x.keys.length+x.j)));
+  const jokerC=cands.filter(c=>c.j>0).sort((x,y)=>(y.keys.length+y.j)-(x.keys.length+x.j));
+  const cnt=Int8Array.from(avail), need=Int8Array.from(tc);
+  let needJ=tJ, J=tJ+rJ, rackUsed=0, nodes=0, best=null;
+  const chosen=[];
+  function apply(c){
+    const fr={t:[], jt:0};
+    for(const k of c.keys){ cnt[k]--; if(need[k]>0){ need[k]--; fr.t.push(k); } else rackUsed++; }
+    J-=c.j; fr.jt=Math.min(c.j,needJ); needJ-=fr.jt; rackUsed+=c.j-fr.jt;
+    return fr;
+  }
+  function undo(c, fr){
+    for(const k of c.keys) cnt[k]++;
+    for(const k of fr.t) need[k]++;
+    rackUsed-= (c.keys.length-fr.t.length) + (c.j-fr.jt);
+    J+=c.j; needJ+=fr.jt;
+  }
+  function rec(){
+    if(++nodes>limit) return;
+    let pick=-1, pc=1e9;
+    for(let k=0;k<52;k++) if(need[k]>0 && byKey[k].length<pc){ pc=byKey[k].length; pick=k; }
+    const list = pick>=0 ? byKey[pick] : (needJ>0 ? jokerC : null);
+    if(!list){
+      // alle Tischsteine untergebracht → restliche Banksteine gierig ergänzen
+      const ext=partition(cnt, J, false, 150);
+      const score=rackUsed+ext.used;
+      if(!best || score>best.score) best={score, list:[...chosen, ...ext.list]};
+      return;
+    }
+    for(const c of list){
+      if(c.j>J || c.keys.some(k=>cnt[k]<=0)) continue;
+      const fr=apply(c); chosen.push(c); rec(); chosen.pop(); undo(c,fr);
+      if(nodes>limit) return;
+    }
+  }
+  rec();
+  return best;
+}
+/* Kandidaten in echte Steine umsetzen (Tischsteine zuerst) */
+function realize(list, table, rack){
+  const tB=new Map(), rB=new Map(), tJ=table.filter(t=>t.j), rJ=rack.filter(t=>t.j);
+  table.forEach(t=>{ if(!t.j){ const k=KEY(t); if(!tB.has(k)) tB.set(k,[]); tB.get(k).push(t); } });
+  rack.forEach(t=>{ if(!t.j){ const k=KEY(t); if(!rB.has(k)) rB.set(k,[]); rB.get(k).push(t); } });
+  const groups=[];
+  for(const c of list){
+    const tiles=[];
+    for(const k of c.keys){ const t=(tB.get(k)||[]).pop() || (rB.get(k)||[]).pop(); if(!t) return null; tiles.push(t); }
+    for(let i=0;i<c.j;i++){ const t=tJ.pop()||rJ.pop(); if(!t) return null; tiles.push(t); }
+    const r=analyzeGroup(tiles); if(!r) return null;
+    groups.push(r.tiles);
+  }
+  if([...tB.values()].some(l=>l.length) || tJ.length) return null;   // alle Tischsteine müssen liegen
+  return groups;
+}
+function simpleMove(p){
+  // neue Reihen aus der Bank + einzelne Steine anlegen
+  const groups=G.groups.map(g=>g.tiles.slice());
+  let rack=p.rack.slice();
+  const avail=new Int8Array(52); let J=0; rack.forEach(t=>t.j?J++:avail[KEY(t)]++);
+  const part=partition(avail, J, false, 4000);
+  const fresh=realize(part.list, [], rack);
+  if(fresh){ const used=new Set(fresh.flat().map(t=>t.id)); rack=rack.filter(t=>!used.has(t.id)); groups.push(...fresh); }
+  let changed=true;
+  while(changed){
+    changed=false;
+    for(const t of [...rack]){
+      if(t.j && rack.length>1) continue;
+      const gi=groups.findIndex(g=>analyzeGroup([...g,t]));
+      if(gi>=0){ groups[gi]=analyzeGroup([...groups[gi],t]).tiles; rack=rack.filter(x=>x.id!==t.id); changed=true; }
+    }
+  }
+  return {groups, rack};
+}
+function aiPlan(p){
+  if(!p.opened){
+    const avail=new Int8Array(52); let J=0; p.rack.forEach(t=>t.j?J++:avail[KEY(t)]++);
+    const part=partition(avail, J, true, 20000);
+    if(part.value<S.minOpen) return null;
+    const fresh=realize(part.list, [], p.rack); if(!fresh) return null;
+    const used=new Set(fresh.flat().map(t=>t.id));
+    return {groups:[...G.groups.map(g=>g.tiles.slice()), ...fresh], rack:p.rack.filter(t=>!used.has(t.id))};
+  }
+  let plan=simpleMove(p);
+  if(S.manip && S.difficulty!=='leicht'){
+    const table=G.groups.flatMap(g=>g.tiles);
+    const sol=solveTable(table, p.rack, S.difficulty==='schwer'?12000:3000);
+    if(sol){
+      const groups=realize(sol.list, table, p.rack);
+      if(groups){
+        const used=new Set(groups.flat().map(t=>t.id));
+        const rack=p.rack.filter(t=>!used.has(t.id));
+        if(rack.length<plan.rack.length) plan={groups, rack};
+      }
+    }
+  }
+  if(plan.rack.length===p.rack.length) return null;
+  return plan;
+}
+async function runAI(token){
+  const p=cur(), pi=G.cur, sp=speedFactor(S.speed);
+  const alive=()=>token===aiToken && G.phase==='play' && G.cur===pi;
+  try{
+    await sleep(sp?900*sp:0); if(!alive()) return;
+    let plan=null;
+    if(!(S.difficulty==='leicht' && Math.random()<0.15)) plan=aiPlan(p);
+    if(plan){
+      const before=new Set(p.rack.map(t=>t.id));
+      const placed=plan.groups.flat().filter(t=>before.has(t.id));
+      G.groups=plan.groups.map(tiles=>({id:++G.gseq, tiles}));
+      p.rack=plan.rack;
+      G.turn.played=placed.map(t=>t.id);
+      commitTurn();
+    } else drawTile();
+  }catch(e){ console.error(e); if(alive()){ resetTurn(); drawTile(); } }
+}
+
+/* ===================== Eingaben ===================== */
+function myTurn(){ return G && G.phase==='play' && G.cur===0 && !window.__autoplay; }
+function act(fn){ if(!myTurn()) return; const e=fn(); if(e) toast(e,true); saveGame(); render(); }
+function selectable(id){
+  if(!G) return false;
+  const me=G.players[0];
+  if(me.rack.some(t=>t.id===id)) return true;
+  if(!myTurn()) return false;
+  if(G.turn.played.includes(id)) return true;
+  return G.turn.startedOpened && S.manip;
+}
+function tapTile(id){
+  if(!selectable(id)){ if(myTurn()) toast(G.turn.startedOpened?'Umbauen ist ausgeschaltet.':'Vor dem Rauskommen kannst du keine Steine vom Tisch nehmen.', true); return; }
+  if(UI.sel.has(id)) UI.sel.delete(id); else UI.sel.add(id);
+  render();
+}
+document.addEventListener('pointerdown', e=>{
+  const el=e.target.closest('.tile'); if(!el || !G || !$('#modal').hidden) return;
+  if(!el.closest('#rack') && !el.closest('#board')) return;
+  e.preventDefault();
+  UI.drag={id:+el.dataset.id, x0:e.clientX, y0:e.clientY, started:false, el};
+});
+window.addEventListener('pointermove', e=>{
+  const d=UI.drag; if(!d) return;
+  if(!d.started){
+    if(Math.hypot(e.clientX-d.x0, e.clientY-d.y0)<8) return;
+    if(!selectable(d.id)){ UI.drag=null; return; }
+    d.started=true;
+    d.ids = UI.sel.has(d.id) ? [...UI.sel] : [d.id];
+    const g=document.createElement('div'); g.className='ghostdrag';
+    g.innerHTML=d.ids.map(id=>{ const f=findTileAny(id); return f?tileHTML(f):''; }).join('');
+    document.body.appendChild(g); d.ghost=g;
+    d.ids.forEach(id=>document.querySelectorAll(`.tile[data-id="${id}"]`).forEach(x=>x.classList.add('dragging')));
+    const r=d.el.getBoundingClientRect(); d.ox=e.clientX-r.left; d.oy=e.clientY-r.top;
+  }
+  d.ghost.style.left=(e.clientX-d.ox)+'px'; d.ghost.style.top=(e.clientY-d.oy)+'px';
+  d.target=dropTarget(e.clientX, e.clientY, d);
+});
+function findTileAny(id){
+  for(const p of G.players){ const t=p.rack.find(x=>x.id===id); if(t) return t; }
+  for(const g of G.groups){ const t=g.tiles.find(x=>x.id===id); if(t) return t; }
+  return null;
+}
+function clearHover(){ document.querySelectorAll('.drop-hover').forEach(x=>x.classList.remove('drop-hover')); document.querySelectorAll('.gap-before').forEach(x=>x.classList.remove('gap-before')); }
+function dropTarget(x,y,d){
+  clearHover();
+  const el=document.elementFromPoint(x,y); if(!el) return null;
+  const rack=el.closest('#rack');
+  if(rack){
+    rack.classList.add('drop-hover');
+    const others=[...rack.querySelectorAll('.tile')].filter(t=>!d.ids.includes(+t.dataset.id));
+    const before=others.find(t=>{ const r=t.getBoundingClientRect(); return y<r.bottom && x<r.left+r.width/2 && y>r.top-6; });
+    if(before) before.classList.add('gap-before');
+    return {kind:'rack', before: before ? +before.dataset.id : null};
+  }
+  if(!myTurn()) return null;
+  const g=el.closest('.grp');
+  if(g){ g.classList.add('drop-hover'); return {kind:'group', gid:+g.dataset.gid}; }
+  if(el.closest('#board')){ $('#newzone').classList.add('drop-hover'); return {kind:'new'}; }
+  return null;
+}
+window.addEventListener('pointerup', ()=>{
+  const d=UI.drag; UI.drag=null; if(!d) return;
+  if(!d.started){ tapTile(d.id); return; }
+  d.ghost.remove(); clearHover();
+  UI.justDragged=true; setTimeout(()=>UI.justDragged=false, 60);
+  const t=d.target; if(!t){ render(); return; }
+  if(t.kind==='rack'){
+    const me=G.players[0];
+    const fromTable=d.ids.filter(id=>!me.rack.some(x=>x.id===id));
+    if(fromTable.length){ act(()=>moveTiles(fromTable,{kind:'rack'})); }
+    // umsortieren
+    const moving=me.rack.filter(x=>d.ids.includes(x.id)), rest=me.rack.filter(x=>!d.ids.includes(x.id));
+    const i=t.before==null ? rest.length : Math.max(0, rest.findIndex(x=>x.id===t.before));
+    rest.splice(i,0,...moving); me.rack=rest; UI.sel.clear(); saveGame(); render(); return;
+  }
+  act(()=>moveTiles(d.ids, t));
+});
+window.addEventListener('pointercancel', ()=>{ const d=UI.drag; UI.drag=null; if(d && d.ghost){ d.ghost.remove(); clearHover(); render(); } });
+$('#board').addEventListener('click', e=>{
+  if(UI.justDragged || !myTurn() || !UI.sel.size) return;
+  const slot=e.target.closest('.addslot');
+  if(slot){ act(()=>moveTiles([...UI.sel], {kind:'group', gid:+slot.dataset.gid})); return; }
+  if(e.target.closest('#newzone')){ act(()=>moveTiles([...UI.sel], {kind:'new'})); }
+});
+$('#mebar').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b || !G) return;
+  if(b.dataset.sort){ UI.sortMode=b.dataset.sort; sortRack(G.players[0].rack, UI.sortMode); saveGame(); render(); return; }
+  const a=b.dataset.act;
+  if(a==='done') act(()=>{ const e=validateTurn(); if(e) return e; commitTurn(); return null; });
+  if(a==='draw') act(()=>{ drawTile(); return null; });
+  if(a==='reset') act(()=>{ resetTurn(); return null; });
+  if(a==='back') act(()=>moveTiles([...UI.sel].filter(id=>G.turn.played.includes(id) && !G.players[0].rack.some(t=>t.id===id)), {kind:'rack'}));
+  if(a==='hint') hint();
+});
+function sortRack(r, mode){
+  if(mode==='num') r.sort((a,b)=>(a.j-b.j)||(a.n-b.n)||(a.c-b.c));
+  else r.sort((a,b)=>(a.j-b.j)||(a.c-b.c)||(a.n-b.n));
+}
+function hint(){
+  if(!myTurn()) return;
+  const me=G.players[0];
+  if(turnChanged()){ toast('Tipp: Setz deinen Zug zurück, dann zeige ich dir eine Möglichkeit.'); return; }
+  const plan=aiPlan(me);
+  if(!plan){ toast(G.turn.startedOpened?'Tipp: Ich sehe keinen Zug – zieh einen Stein.':`Tipp: Für ${S.minOpen} Punkte reicht es noch nicht – zieh einen Stein.`); return; }
+  const before=new Set(me.rack.map(t=>t.id));
+  const placed=plan.groups.flat().filter(t=>before.has(t.id));
+  UI.sel=new Set(placed.map(t=>t.id));
+  const rebuild = G.groups.length && plan.groups.length!==G.groups.length + plan.groups.filter(g=>g.every(t=>before.has(t.id))).length;
+  toast(`Tipp: Diese ${placed.length} Steine kannst du loswerden${rebuild?' – dafür musst du den Tisch etwas umbauen':''}.`);
+  render();
+}
+
+/* ===================== Darstellung ===================== */
+function render(){
+  if(!G) return;
+  $('#roundInfo').textContent=`Runde ${G.round} von ${S.rounds}`;
+  renderOpponents(); renderBoard(); renderStatus(); renderMeBar(); renderRack();
+}
+function renderOpponents(){
+  $('#opponents').innerHTML=G.players.map((p,i)=>{
+    if(i===0) return '';
+    const active=G.phase==='play' && G.cur===i;
+    return `<div class="opp ${active?'active thinking':''}"><div class="avatar" style="--pc:${p.color}">${esc(p.name[0])}</div>
+      <div class="oinfo"><div class="oname">${esc(p.name)} ${p.opened?'<span class="chip">draußen</span>':''}</div>
+      <div class="ometa">${p.rack.length} Steine · ${p.score} Punkte</div><div class="olast">${p.last||'&nbsp;'}</div></div></div>`;
+  }).join('');
+}
+function renderBoard(){
+  const ps=G.turn?playedSet():new Set(), mine=myTurn(), selOn=mine && UI.sel.size>0;
+  const canTable = mine && G.turn.startedOpened && S.manip;
+  let html=G.groups.map(g=>{
+    const r=analyzeGroup(g.tiles), tiles=r?r.tiles:g.tiles;
+    const isNew=groupIsNew(g), bad=UI.bad.has(g.id) || (mine && !r && g.tiles.some(t=>ps.has(t.id)));
+    const allowAdd = selOn && (G.turn.startedOpened || isNew);
+    return `<div class="grp ${mine&&isNew?'mine':''} ${bad?'bad':''}" data-gid="${g.id}">${tiles.map(t=>{
+      const locked = !(ps.has(t.id) || canTable);
+      return tileHTML(t, `${UI.sel.has(t.id)?'sel':''} ${UI.fresh.has(t.id)?'fresh':''} ${locked&&mine?'locked':''}`);
+    }).join('')}${allowAdd?`<button class="addslot" type="button" data-gid="${g.id}" aria-label="Ausgewählte Steine hier anlegen">+</button>`:''}</div>`;
+  }).join('');
+  html+=`<button id="newzone" type="button" class="${selOn?'on':''}">${selOn?'Neue Reihe hier':'Neue Reihe: Steine wählen und hier tippen'}</button>`;
+  $('#board').innerHTML=html;
+}
+function renderStatus(){
+  let msg='', extra='';
+  if(G.phase!=='play') msg='Die Runde ist vorbei.';
+  else if(G.cur!==0) msg=`<b>${esc(cur().name)}</b> ist am Zug …`;
+  else if(!G.turn.startedOpened){
+    const v=newGroupsValue();
+    msg='Komm raus: Lege eigene Reihen mit zusammen mindestens '+S.minOpen+' Punkten – oder zieh einen Stein.';
+    extra=`<span class="pill ${v>=S.minOpen?'ok':''}">Rauskommen ${v} / ${S.minOpen}</span>`;
+  } else msg='Lege Steine an, bilde neue Reihen oder bau den Tisch um. Dann „Zug beenden“.';
+  extra+=`<span class="pill">Beutel: ${G.pool.length}</span>`;
+  $('#status').innerHTML=`<span class="msg">${msg}</span>${extra}`;
+}
+function renderMeBar(){
+  const me=G.players[0], mine=myTurn();
+  $('#me').classList.toggle('active', mine);
+  const changed=mine && turnChanged();
+  const backable=mine && [...UI.sel].some(id=>G.turn.played.includes(id) && !me.rack.some(t=>t.id===id));
+  $('#mebar').innerHTML=`<div class="who"><div class="avatar" style="--pc:${me.color}">${esc(me.name[0])}</div>${esc(me.name)} ${me.opened?'<span class="chip">draußen</span>':''}<span class="ometa">· ${me.score} Punkte</span></div>
+    <div class="seg" role="group" aria-label="Sortieren"><button type="button" data-sort="col">Farbe</button><button type="button" data-sort="num">Zahl</button></div>
+    <div class="grow"></div>
+    ${backable?'<button class="btn subtle" type="button" data-act="back">Zurück auf die Bank</button>':''}
+    ${changed?'<button class="btn subtle" type="button" data-act="reset">Zurücksetzen</button>':''}
+    <button class="btn subtle" type="button" data-act="hint" ${mine?'':'disabled'}>Tipp</button>
+    <button class="btn" type="button" data-act="draw" ${mine?'':'disabled'}>${G.pool.length?(changed?'Zurück & ziehen':'Stein ziehen'):'Passen'}</button>
+    <button class="btn primary" type="button" data-act="done" ${mine&&G.turn.played.length?'':'disabled'}>Zug beenden</button>`;
+}
+function renderRack(){
+  const me=G.players[0];
+  $('#rack').innerHTML=me.rack.map(t=>tileHTML(t, `${UI.sel.has(t.id)?'sel':''} ${UI.newId===t.id?'fresh':''}`)).join('') || '<span class="ometa">Deine Bank ist leer.</span>';
+}
+
+/* ===================== Dialoge ===================== */
+$('#modal').addEventListener('click', e=>{
+  const b=e.target.closest('[data-m]'); if(!b) return;
+  const a=b.dataset.m;
+  if(a==='close') closeModal();
+  if(a==='start'){ UI.preview=false; readOptions(); newGame(); }
+  if(a==='resume'){ readOptions(); closeModal(); resumeGame(); }
+  if(a==='next') startRound();
+  if(a==='menu') showStart();
+});
+$('#btnRules').addEventListener('click', showRules);
+$('#btnMenu').addEventListener('click', showStart);
+$('#btnScores').addEventListener('click', showScores);
+function showStart(){
+  const saved=G && !UI.preview && G.phase!=='gameOver';
+  const demo=[{id:1,c:1,n:7},{id:2,c:1,n:8},{id:3,j:true},{id:4,c:1,n:10},{id:5,c:2,n:13}];
+  openModal(`<div class="hero-cards" style="gap:4px;align-items:flex-end">${demo.map(t=>tileHTML(t,'').replace('class="tile','style="--w:52px" class="tile')).join('')}</div>
+    <h1>Steinrommé</h1>
+    <p class="lede">Rommé mit Zahlensteinen: 106 Steine in vier Farben, 14 auf deiner Bank. Wer zuerst alle Steine los ist, gewinnt die Runde – und der Tisch darf jederzeit umgebaut werden.</p>
+    <h3>Spieler</h3>
+    <div class="grid2">
+      <label class="field"><span>Dein Name</span><input type="text" id="o-name" value="${esc(S.name)}" maxlength="14" autocomplete="off"></label>
+      <div class="field"><span>Computergegner</span>${segpick('o-opponents', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], S.opponents)}</div>
+      <div class="field"><span>Spielstärke</span>${segpick('o-difficulty', [['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], S.difficulty)}</div>
+      <div class="field"><span>Tempo der Gegner</span>${segpick('o-speed', [['langsam','Langsam'],['normal','Normal'],['schnell','Schnell']], S.speed)}</div>
+      ${selectField('o-rounds','Spiellänge', [[1,'1 Runde'],[3,'3 Runden'],[5,'5 Runden'],[10,'10 Runden']], S.rounds)}
+    </div>
+    <h3>Regeln</h3>
+    <div class="grid2">
+      ${selectField('o-minOpen','Rauskommen mit mindestens', [[20,'20 Punkten'],[30,'30 Punkten'],[40,'40 Punkten'],[50,'50 Punkten']], S.minOpen)}
+      ${optRow('o-manip', S.manip, 'Tisch umbauen erlaubt', 'Nach dem Rauskommen darfst du liegende Reihen teilen, Steine verschieben und neu kombinieren – am Ende muss alles gültig sein.')}
+    </div>
+    <div class="actions">${saved?'<button class="btn subtle" type="button" data-m="resume">Weiterspielen</button>':''}<button class="btn primary" type="button" data-m="start">${saved?'Neues Spiel':'Spiel starten'}</button></div>`);
+}
+function readOptions(){
+  const v=id=>document.getElementById(id); if(!v('o-name')) return;
+  S.name=v('o-name').value.trim()||'Du';
+  S.opponents=+segVal('o-opponents'); S.difficulty=segVal('o-difficulty'); S.speed=segVal('o-speed');
+  S.rounds=+v('o-rounds').value; S.minOpen=+v('o-minOpen').value; S.manip=v('o-manip').checked;
+  store('stein.settings', S);
+}
+function resumeGame(){
+  if(!G) return; G.players[0].name=S.name;
+  if(G.phase!=='play'){ render(); showRoundEnd(); return; }
+  if(G.cur===0){ render(); return; }
+  startTurn();
+}
+function showRules(){
+  openModal(`<div class="rules"><h2>So wird Steinrommé gespielt</h2><ul>
+    <li><b>Steine</b>: die Zahlen 1 bis 13 in vier Farben, jede zweimal, dazu 2 Joker – 106 Steine. Jeder bekommt 14, der Rest liegt verdeckt im Beutel.</li>
+    <li><b>Reihen</b>: mindestens 3 Steine – entweder die <b>gleiche Zahl in verschiedenen Farben</b> (3 oder 4 Steine) oder eine <b>Zahlenfolge in einer Farbe</b> (z. B. 4-5-6-7). Nach der 13 geht es nicht weiter mit der 1.</li>
+    <li><b>Joker</b> ersetzen jeden Stein. Auf der Bank kostet ein Joker am Ende 30 Punkte.</li>
+    <li><b>Rauskommen</b>: Beim ersten Auslegen brauchst du eigene neue Reihen mit zusammen mindestens ${S.minOpen} Punkten. Erst ab deinem nächsten Zug darfst du anlegen${S.manip?' und umbauen':''}.</li>
+    <li><b>Dein Zug</b>: Leg mindestens einen Stein von deiner Bank – oder zieh einen Stein aus dem Beutel. Ziehen beendet den Zug.</li>
+    ${S.manip?'<li><b>Umbauen</b>: Reihen teilen, Steine verschieben, Joker austauschen – alles erlaubt. Am Ende deines Zugs muss jede Reihe gültig sein. Steine vom Tisch dürfen nicht auf die Bank.</li>':''}
+    <li><b>Ende der Runde</b>: Wer zuerst alle Steine los ist, gewinnt. Alle anderen verlieren den Wert ihrer Steine, der Gewinner bekommt die Summe. Ist der Beutel leer und niemand kann mehr legen, gewinnt der mit dem geringsten Wert auf der Bank.</li>
+  </ul>
+  <h3>Bedienung</h3><ul>
+    <li>Steine antippen zum Auswählen, dann bei einer Reihe auf <b>+</b> tippen oder auf <b>Neue Reihe</b>. Steine lassen sich auch ziehen.</li>
+    <li>Zum Teilen einer Reihe die Steine dort auswählen und auf „Neue Reihe“ tippen. „Zurücksetzen“ holt alles auf den Stand vom Zugbeginn.</li>
+  </ul>
+  <div class="actions"><button class="btn primary" type="button" data-m="close">Verstanden</button></div></div>`);
+}
+function scoreTable(){
+  if(!G) return '';
+  const ps=G.players, rounds=Math.max(...ps.map(p=>p.rounds.length));
+  let h=`<div class="scores"><table><thead><tr><th>Runde</th>${ps.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>`;
+  for(let r=0;r<rounds;r++) h+=`<tr><td>${r+1}</td>${ps.map(p=>`<td>${p.rounds[r]>0?'+':''}${p.rounds[r]??''}</td>`).join('')}</tr>`;
+  if(!rounds) h+=`<tr><td colspan="${ps.length+1}">Noch keine Runde beendet.</td></tr>`;
+  h+=`</tbody><tfoot><tr><td>Gesamt</td>${ps.map(p=>`<td>${p.score}</td>`).join('')}</tr></tfoot></table></div>`;
+  return h;
+}
+function showScores(){ openModal(`<h2>Punktestand</h2>${scoreTable()}<div class="actions"><button class="btn primary" type="button" data-m="close">Schließen</button></div>`); }
+function showRoundEnd(){
+  const L=G.last; if(!L) return;
+  const w=G.players[L.winner];
+  const title = L.blocked ? `Der Beutel ist leer – ${L.winner===0?'du hast':esc(w.name)+' hat'} die wenigsten Punkte auf der Bank.` : (L.winner===0?'Du hast alle Steine abgelegt!':`${esc(w.name)} hat alle Steine abgelegt.`);
+  const rows=G.players.map((p,i)=>`<div style="display:grid;grid-template-columns:minmax(80px,130px) 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.16)${i===L.winner?';outline:1.5px solid var(--brass)':''}">
+    <b>${esc(p.name)}</b><div style="display:flex;flex-wrap:wrap;gap:2px">${L.racks[i].map(t=>tileHTML(t,'').replace('class="tile','style="--w:24px" class="tile')).join('')||'<span class="ometa">leer</span>'}</div>
+    <b style="font-variant-numeric:tabular-nums">${L.gains[i]>0?'+':''}${L.gains[i]}</b></div>`).join('');
+  let foot='';
+  if(G.phase==='gameOver'){
+    const max=Math.max(...G.players.map(p=>p.score)), ws=G.players.filter(p=>p.score===max);
+    foot=`<h3>Spielende</h3><p style="font-size:1.15rem"><b>${ws.includes(G.players[0])?'Glückwunsch – du gewinnst!':`${ws.map(p=>esc(p.name)).join(' & ')} ${ws.length>1?'gewinnen':'gewinnt'}.`}</b> (${max} Punkte)</p>`;
+  }
+  openModal(`<h2>${title}</h2><h3>Runde ${G.round}</h3><div style="display:grid;gap:8px">${rows}</div><h3>Gesamt</h3>${scoreTable()}${foot}
+    <div class="actions">${G.phase==='gameOver'?'<button class="btn primary" type="button" data-m="menu">Neues Spiel</button>':'<button class="btn primary" type="button" data-m="next">Nächste Runde</button>'}</div>`);
+}
+
+/* ===================== Start ===================== */
+function boot(data){
+  const saved=(data && data.G) || fetchStore('stein.game');
+  if(saved && saved.players && saved.groups && saved.turn) G=saved;
+  try{ if(G) render(); }catch(e){ console.error(e); G=null; }
+  if(!G){ UI.preview=true; newGame(); aiToken++; }
+  showStart();
+}
+window.claude?.hot?.snapshot?.(()=>({G}));
+if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
+</script>
+
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Offline-Cache nicht verfügbar', e));
+}
+</script>
